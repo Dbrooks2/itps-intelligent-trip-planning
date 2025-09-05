@@ -1,0 +1,156 @@
+version: 1
+defaults:
+  lead_time_days: 3       # suggested submit-by if rule omits
+  sla_hours: 24           # reminder if authority/vendor hasn't responded
+  docs_common: [gen_dec, insurance, registration, airworthiness, crew_passports]
+
+docs:
+  gen_dec:          { name: "General Declaration" }
+  insurance:        { name: "Insurance Certificate" }
+  registration:     { name: "Registration Certificate" }
+  airworthiness:    { name: "Airworthiness Certificate" }
+  crew_passports:   { name: "Crew Passports" }
+  pax_manifest:     { name: "Passenger Manifest" }
+  noise_cert:       { name: "Noise Certificate" }
+  aoc:              { name: "Air Operator Certificate" }
+  charter_contract: { name: "Charter Contract / Letter of Responsibility" }
+  ofac_license:     { name: "OFAC Authorization/License" }
+
+# First-match wins; order matters
+rules:
+
+  # 0) US Domestic (demo)
+  - name: "US→US (GA)"
+    match: { from: US, to: US, operator_type: [private, charter] }
+    requires:
+      permits: []                 # none
+      docs: [gen_dec]
+      lead_time_days: 0
+      notes: "Customs/TSA handled outside this engine."
+
+  # 1) US→CA
+  - name: "US→CA (Private)"
+    match: { from: US, to: CA, operator_type: [private] }
+    requires:
+      permits: []                 # demo: none
+      docs: [gen_dec, insurance]
+      lead_time_days: 0
+
+  - name: "US→CA (Charter)"
+    match: { from: US, to: CA, operator_type: [charter] }
+    requires:
+      permits: []                 # demo
+      docs: [gen_dec, aoc, insurance, charter_contract]
+      lead_time_days: 1
+
+  # 2) US→MX
+  - name: "US→MX (Private)"
+    match: { from: US, to: MX, operator_type: [private] }
+    requires:
+      permits: [landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports]
+      authority: { name: "AFAC (demo)", contact: "permits@afac.mx" }
+      lead_time_days: 3
+      sla_hours: 48
+
+  - name: "US→MX (Charter)"
+    match: { from: US, to: MX, operator_type: [charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, aoc, insurance, noise_cert, charter_contract, crew_passports, pax_manifest]
+      authority: { name: "AFAC (demo)", contact: "permits@afac.mx" }
+      lead_time_days: 5
+      sla_hours: 48
+
+  # 3) US→GB
+  - name: "US→GB (Private)"
+    match: { from: US, to: GB, operator_type: [private] }
+    requires:
+      permits: []   # demo
+      docs: [gen_dec, insurance, noise_cert]
+      lead_time_days: 1
+
+  - name: "US→GB (Charter)"
+    match: { from: US, to: GB, operator_type: [charter] }
+    requires:
+      permits: [landing_permit]
+      docs: [gen_dec, aoc, insurance, noise_cert, charter_contract, pax_manifest]
+      lead_time_days: 2
+
+  # 4) US→BR
+  - name: "US→BR (Private)"
+    match: { from: US, to: BR, operator_type: [private] }
+    requires:
+      permits: [landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports]
+      lead_time_days: 5
+
+  - name: "US→BR (Charter)"
+    match: { from: US, to: BR, operator_type: [charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, aoc, insurance, noise_cert, charter_contract, crew_passports, pax_manifest]
+      lead_time_days: 7
+
+  # 5) US→AE (UAE)
+  - name: "US→AE (Private)"
+    match: { from: US, to: AE, operator_type: [private] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports]
+      lead_time_days: 3
+
+  - name: "US→AE (Charter)"
+    match: { from: US, to: AE, operator_type: [charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, aoc, insurance, noise_cert, charter_contract, crew_passports, pax_manifest]
+      lead_time_days: 5
+
+  # 6) FR→DE (intra-EU demo)
+  - name: "FR→DE (Private/Charter)"
+    match: { from: FR, to: DE, operator_type: [private, charter] }
+    requires:
+      permits: []
+      docs: [gen_dec, insurance]
+      lead_time_days: 0
+      notes: "Demo EU rule; verify with ops."
+
+  # 7) IN→NP
+  - name: "IN→NP (Private)"
+    match: { from: IN, to: NP, operator_type: [private] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports]
+      lead_time_days: 4
+
+  - name: "IN→NP (Charter)"
+    match: { from: IN, to: NP, operator_type: [charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, aoc, insurance, charter_contract, crew_passports, pax_manifest]
+      lead_time_days: 6
+
+  # 8) US→SA (Saudi Arabia)
+  - name: "US→SA (Private)"
+    match: { from: US, to: SA, operator_type: [private] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports]
+      lead_time_days: 3
+
+  - name: "US→SA (Charter)"
+    match: { from: US, to: SA, operator_type: [charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, aoc, insurance, charter_contract, crew_passports, pax_manifest]
+      lead_time_days: 5
+
+  # 9) US→CU (Cuba – demo)
+  - name: "US→CU (Any)"
+    match: { from: US, to: CU, operator_type: [private, charter] }
+    requires:
+      permits: [overflight_permit, landing_permit]
+      docs: [gen_dec, insurance, registration, airworthiness, crew_passports, ofac_license]
+      lead_time_days: 7
+      notes: "Demo: OFAC requirements vary by operation; verify legally."

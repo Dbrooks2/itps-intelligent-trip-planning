@@ -1,0 +1,86 @@
+version: 1
+severity_thresholds:
+  low_max: 29        # 0–29  => LOW
+  moderate_max: 59   # 30–59 => MODERATE
+  # >=60 => HIGH
+
+caps:
+  max_total: 100
+  min_total: 0
+
+runway_limits:
+  crosswind_limit_kts: 20
+  tailwind_limit_kts: 10
+
+alt_rule_123:        # simplified 1-2-3 alternate rule
+  enabled: true
+  min_ceiling_ft: 2000
+  min_visibility_sm: 3.0
+
+weights:
+  visibility_sm:       # pick ONE bucket
+    bins_desc:         # evaluated from high→low vis
+      - { min: 6.0,  score: 0 }     # >= 6SM
+      - { min: 3.0,  score: 5 }     # 3–<6
+      - { min: 1.0,  score: 15 }    # 1–<3
+      - { min: 0.5,  score: 25 }    # 1/2–<1
+      - { min: 0.0,  score: 35 }    # < 1/2
+
+  ceiling_ft:          # pick ONE bucket
+    bins_desc:
+      - { min: 3000, score: 0 }     # >= 3000
+      - { min: 2000, score: 5 }     # 2000–<3000
+      - { min: 1000, score: 10 }    # 1000–<2000
+      - { min: 500,  score: 20 }    # 500–<1000
+      - { min: 0,    score: 30 }    # < 500
+
+  crosswind_kts:       # pick ONE bucket
+    bins_asc:
+      - { max: 10, score: 0 }
+      - { max: 15, score: 8 }
+      - { max: 20, score: 16 }
+      - { max: 25, score: 24 }
+      - { max: 999, score: 35 }
+
+  tailwind_kts:        # pick ONE bucket
+    bins_asc:
+      - { max: 0.9, score: 0 }
+      - { max: 5,   score: 6 }
+      - { max: 10,  score: 14 }
+      - { max: 999, score: 28 }
+
+  gust_factor_kts:     # gust - steady
+    bins_asc:
+      - { max: 4.9, score: 0 }
+      - { max: 10,  score: 6 }
+      - { max: 15,  score: 12 }
+      - { max: 999, score: 18 }
+
+  phenomena_points:    # add ALL that apply
+    ts:               25   # TS, +TS, VCTS (treat VCTS as TS*0.6 in modifiers)
+    cb_in_taf:        15   # CB only in TAF window
+    fog:              20   # FG, BCFG
+    heavy_rain:       12   # +RA, TSRA counted in ts already; +RA adds 12
+    snow:             10   # SN, +SN
+    freezing_rain:    30   # FZRA
+    icing:            15   # FZFG/ICG in remarks or AIRMET Zulu (mod)
+    turb_mod:         10   # AIRMET Tango (moderate)
+    turb_sev:         20   # SIGMET severe turbulence
+    windshear:        35   # WS ALL RWY / reported LLWS
+
+modifiers:
+  tempo_multiplier: 1.0      # TEMPO groups count fully
+  prob30_multiplier: 0.7     # PROB30 group points × 0.7
+  prob40_multiplier: 0.9     # PROB40 group points × 0.9
+  vcts_multiplier: 0.6       # VCTS treated as 60% of TS score
+
+# Token maps the parser should look for (case-insensitive substrings / regex)
+tokens:
+  ts:         [" TS ", "TSRA", " +TS", " VCTS "]
+  cb_taf:     [" CB "]
+  fog:        [" FG", " BCFG"]
+  heavy_rain: [" +RA"]
+  snow:       [" SN", " +SN"]
+  freezing_rain: [" FZRA"]
+  icing:      [" FZFG", " ICG ", "ICING"]
+  windshear:  [" WS ALL RWY", " LLWS"]

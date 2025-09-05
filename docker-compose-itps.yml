@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Main ITPS Application
+  itps-api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - itps_config.env
+    depends_on:
+      - redis
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+    restart: unless-stopped
+
+  # Email Processing Worker
+  email-processor:
+    build: .
+    command: python -m app.workers.email_worker
+    env_file:
+      - itps_config.env
+    depends_on:
+      - redis
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  # Redis for caching and task queue
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:
